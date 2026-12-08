@@ -10,7 +10,7 @@ target_include_directories(MEE
 )
 
 target_link_libraries(MEE
-    PRIVATE
+    PUBLIC
         Eigen3::Eigen
 )
 
