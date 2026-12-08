@@ -15,4 +15,5 @@ inline constexpr const char* build_number = MEE_BUILD_NUMBER;
 void printVersion();
 Eigen::VectorXd rv2mee(const Eigen::Vector3d &r, const Eigen::Vector3d &v, double mu);
 std::pair<Eigen::Vector3d, Eigen::Vector3d> mee2rv(const Eigen::VectorXd &mee, double mu);
+Eigen::VectorXd inertial2rtn(const Eigen::Vector3d &r, const Eigen::Vector3d &v, const Eigen::Vector3d &a);
 }

@@ -169,3 +169,38 @@ std::pair<Eigen::Vector3d, Eigen::Vector3d> mee::mee2rv(const Eigen::VectorXd& m
 
     return std::make_pair(r, v);
 }
+
+Eigen::VectorXd mee::inertial2rtn(const Eigen::Vector3d& r, const Eigen::Vector3d& v, const Eigen::Vector3d& a)
+{
+    if (!r.allFinite() || !v.allFinite() || !a.allFinite()) {
+        throw std::invalid_argument("inertial2rtn: Position, velocity, and acceleration vectors must contain finite values.");
+    }
+
+    double radius = r.norm();
+    if (radius == 0.0) {
+        throw std::invalid_argument("inertial2rtn: Position vector cannot be the zero vector.");
+    }
+
+    Eigen::Vector3d H = r.cross(v);
+    double Hmag = H.norm();
+    if (Hmag == 0.0) {
+        throw std::invalid_argument("inertial2rtn: Angular momentum cannot be zero.");
+    }
+
+    Eigen::Vector3d R = r / radius;
+    Eigen::Vector3d N = H / Hmag;
+    Eigen::Vector3d T = N.cross(R);
+
+    Eigen::Matrix3d rotation_matrix;
+    rotation_matrix.col(0) = R;
+    rotation_matrix.col(1) = T;
+    rotation_matrix.col(2) = N;
+
+    Eigen::Vector3d a_rtn = rotation_matrix.transpose() * a;
+
+    if (!a_rtn.allFinite()) {
+        throw std::invalid_argument("inertial2rtn: Computed RTN acceleration vector must contain finite values.");
+    }
+    return a_rtn;
+}
+
