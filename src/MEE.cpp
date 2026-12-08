@@ -204,3 +204,65 @@ Eigen::VectorXd mee::inertial2rtn(const Eigen::Vector3d& r, const Eigen::Vector3
     return a_rtn;
 }
 
+Eigen::VectorXd mee::mee_rates(const Eigen::VectorXd& mee, const Eigen::Vector3d& a_rtn, double mu)
+{
+    if (mee.size() != 6) {
+        throw std::invalid_argument("mee_rates: Input vector must have exactly 6 elements.");
+    }
+
+    if (!a_rtn.allFinite()) {
+        throw std::invalid_argument("mee_rates: RTN acceleration vector must contain finite values.");
+    }
+
+    if (!std::isfinite(mu) || mu <= 0.0) {
+        throw std::invalid_argument("mee_rates: Gravitational parameter (mu) must be a positive finite value.");
+    }
+
+    double p = mee(0);
+    double f = mee(1);
+    double g = mee(2);
+    double h = mee(3);
+    double k = mee(4);
+    double L = mee(5);
+
+    double a_r = a_rtn(0);
+    double a_t = a_rtn(1);
+    double a_n = a_rtn(2);
+
+    if (p <= 0.0 || !std::isfinite(p)) {
+        throw std::invalid_argument("mee_rates: Semi-latus rectum (p) must be a positive finite value.");
+    }
+
+    if (!std::isfinite(f) || !std::isfinite(g) || !std::isfinite(h) || !std::isfinite(k) || !std::isfinite(L)) {
+        throw std::invalid_argument("mee_rates: Modified equinoctial elements must be finite values.");
+    }
+
+    double c = std::cos(L);
+    double s = std::sin(L);
+    double w = 1 + f*c + g*s; //longitude of periapsis factor
+
+    if (w<=0.0 || !std::isfinite(w)) {
+        throw std::invalid_argument("mee_rates: Longitude of periapsis factor (w) must be a positive finite value.");
+    }
+
+    double q = 1 + h*h + k*k; //inclination factor
+    double scale = std::sqrt(p/mu);
+    double normal_term = (h*s - k*c) * a_n / w;
+
+    double p_dot = scale*2*p*a_t/w;
+    double f_dot = scale*(s*a_r + (((w+1)*c+f)/w)*a_t-g*normal_term);
+    double g_dot = scale*(-c*a_r + (((w+1)*s+g)/w)*a_t+f*normal_term);
+    double h_dot = scale*q*c*a_n/(2*w);
+    double k_dot = scale*q*s*a_n/(2*w);
+    double L_dot = std::sqrt(mu/p)*(w*w/p)+scale*normal_term;
+
+    Eigen::VectorXd mee_dot(6);
+    mee_dot << p_dot, f_dot, g_dot, h_dot, k_dot, L_dot;
+
+    if (!mee_dot.allFinite()) {
+        throw std::invalid_argument("mee_rates: Computed rates of change of modified equinoctial elements must contain finite values.");
+    }
+
+    return mee_dot;
+}
+    
